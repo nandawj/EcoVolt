@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>EcoVolt – Monitoring Listrik</title><meta name="claude:search" content="Kalkulator monitoring listrik rumah tangga berbahasa Indonesia. Pengguna memilih golongan daya, menambah atau menghapus alat listrik, lalu melihat status beban, kWh, estimasi biaya bulanan, dan alat terboros.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1517;--card:#122225;--ink:#ecf6f4;--mut:#93aeb0;--line:#25403f;--acc:#45d0c1;--ok:#62d68f;--warn:#ffb03a;--bad:#ff6f61;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:5rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0);z-index:9;background:var(--bg);border-bottom:1px solid var(--line);padding:.6rem 1rem;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center;justify-content:space-between}
+.brand{font-size:1.35rem;color:var(--acc)}nav{display:flex;gap:.25rem;overflow-x:auto;max-width:100%}nav a{white-space:nowrap;color:var(--mut);text-decoration:none;padding:.3rem .7rem;border-radius:99px}nav a:hover{background:var(--line);color:var(--ink)}
+main{max-width:72rem;margin:auto;padding:1rem}
+h2{font-size:1.15rem;margin:0}.area{margin:2.2rem 0 .8rem;font-size:1.5rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem;min-width:0}
+.row{display:grid;gap:1rem;margin-bottom:1rem;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hero{grid-template-columns:1.1fr 1fr}.mid{grid-template-columns:1.6fr 1fr}.tarif-grid{grid-template-columns:1.4fr 1fr}}
+.bar-top{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;margin-bottom:1rem;color:var(--mut)}
+#load{text-align:center;--p:0}
+.dial{position:relative;width:min(100%,300px);aspect-ratio:2/1;overflow:hidden;margin:auto}
+.dial::before{content:"";position:absolute;inset:0 0 -100%;border-radius:50%;background:conic-gradient(from 270deg,var(--c) calc(var(--p)*1.8deg),var(--line) 0 180deg,#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 74%,#000 75%);mask:radial-gradient(closest-side,#0000 74%,#000 75%)}
+.dial b{position:absolute;left:50%;bottom:0;width:2px;height:100%;background:linear-gradient(var(--ink) 27%,#0000 0);transform-origin:bottom;transform:rotate(54deg)}
+#persen{position:absolute;left:0;right:0;bottom:0;font-size:2.6rem;font-weight:700;color:var(--c)}
+#status{display:block;color:var(--c);font-size:1.15rem;margin:.5rem 0}#daya{color:var(--mut)}#bar{display:none}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.readout .card>span{color:var(--mut);display:block}.readout strong{display:block;font-size:clamp(1.15rem,5.2vw,1.6rem);overflow-wrap:anywhere}.card-subtext{font-size:.8rem}
+.head{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.hint,.note{color:var(--mut);font-size:.85rem}
+.bars{display:flex;gap:.6rem;height:220px;overflow-x:auto;margin-top:1rem}.bars div{flex:1;min-width:56px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:.8rem}.bars i{width:30px;background:var(--acc);border-radius:6px 6px 0 0}.bars span:last-child{max-width:70px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut)}
+#donut{width:150px;height:150px;border-radius:50%;margin:1rem auto;-webkit-mask:radial-gradient(circle,#0000 55%,#000 56%);mask:radial-gradient(circle,#0000 55%,#000 56%)}
+.leg{display:flex;justify-content:space-between}
+#trend{width:100%;height:auto;margin:auto;display:block;max-height:280px}
+#tips-list{list-style:none;padding:0;display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#tips-list li{display:flex;gap:.6rem;border-left:3px solid var(--acc);padding:.2rem 0 .2rem .7rem}.tip-icon svg{width:18px;color:var(--acc)}.tip-save{color:var(--ok);font-weight:600}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.4rem .7rem;max-width:100%}button{cursor:pointer}.pri{background:var(--acc);color:#052522;border:0;font-weight:600}.del{color:var(--bad)}[aria-pressed=true]{background:var(--line)}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+form{margin-bottom:1rem}form[hidden]{display:none}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.7rem;margin-bottom:.7rem}.form-field input,.form-field select{width:100%;display:block}#pesan{color:var(--acc)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}.tag{background:var(--line);padding:.1rem .6rem;border-radius:99px}.row-actions{display:flex;gap:.3rem}
+.wi-rows{display:grid;gap:.5rem;margin:1rem 0}.wi-row{display:grid;grid-template-columns:minmax(0,1fr) 5rem minmax(6rem,auto);gap:.6rem;align-items:center}.wi-name small{display:block;color:var(--mut)}.wi-cost{text-align:right;font-size:.85rem}.wi-total{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;border-top:1px solid var(--line);padding-top:.8rem}.wi-delta.down{color:var(--ok)}.wi-delta.up{color:var(--bad)}
+</style></head><body>
+<header><strong class="brand">⚡ EcoVolt</strong><nav><a href="#dashboard">Dashboard</a><a href="#analisis">Analisis &amp; Statistik</a><a href="#tren">Tren Bulanan</a><a href="#alat">Alat &amp; Perangkat</a><a href="#tarif">Simulasi Tarif</a></nav></header>
+<main id="dashboard">
+<div class="bar-top"><label>Golongan daya <select id="gol"></select></label><span id="tgl"></span></div>
+<div class="row hero"><div class="card" id="load"><h2>Beban listrik rumah</h2><div class="dial"><b title="Batas waspada 80%"></b><span id="persen"></span></div><i id="bar"></i><strong id="status" role="status"></strong><span id="daya"></span></div>
+<div class="readout"><div class="card"><span>Energi per bulan</span><strong id="kwh"></strong></div><div class="card"><span>Estimasi biaya</span><strong id="biaya"></strong><span class="card-subtext" id="biaya-sub"></span></div><div class="card"><span>Alat terboros</span><strong id="boros"></strong><span class="card-subtext" id="boros-sub"></span></div><div class="card"><span>Potensi hemat</span><strong id="hemat"></strong><span class="card-subtext">bila dikurangi 1 jam/hari</span></div></div></div>
+<div class="card" id="tips"><h2>Saran hemat cerdas</h2><ul id="tips-list"></ul></div>
+<h2 class="area" id="analisis">Analisis &amp; statistik</h2>
+<div class="row mid"><div class="card"><h2>Konsumsi energi per alat (kWh/bulan)</h2><div class="bars" id="bars"></div></div><div class="card"><h2>Distribusi beban per kategori</h2><div id="donut"></div><div id="leg"></div></div></div>
+<h2 class="area" id="tren">Tren bulanan</h2>
+<div class="card"><div class="head"><div><h2>6 bulan terakhir</h2><span class="hint">Data contoh, kecuali bulan berjalan</span></div><div role="group" aria-label="Satuan tren"><button type="button" id="tren-kwh" aria-pressed="false">kWh</button> <button type="button" id="tren-rp" aria-pressed="true">Biaya</button></div></div><div id="trend-wrap"></div></div>
+<h2 class="area" id="alat">Alat &amp; perangkat</h2>
+<div class="card"><div class="head"><h2>Data alat listrik</h2><div><select id="filter" aria-label="Filter kategori"><option value="">Semua kategori</option></select> <button id="exp" hidden>Ekspor data</button> <button class="pri" id="add">+ Tambah alat baru</button></div></div>
+<form id="f" hidden="">
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Nama alat</span>
+          <input name="nama" required="" maxlength="40" pattern=".*\S.*">
+        </label>
+        <label class="form-field">
+          <span>Kategori</span>
+          <select name="kat"></select>
+        </label>
+        <label class="form-field">
+          <span>Watt per unit</span>
+          <input name="watt" type="number" min="1" max="10000" step="any" required="">
+        </label>
+        <label class="form-field">
+          <span>Jumlah unit</span>
+          <input name="qty" type="number" min="1" max="100" required="">
+        </label>
+        <label class="form-field">
+          <span>Jam per hari</span>
+          <input name="jam" type="number" min="0" max="24" step="any" required="">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="pri">Simpan alat</button>
+        <button type="button" id="batal" class="ghost">Batal</button>
+      </div>
+    </form><p id="pesan" role="status"></p><div class="scroll"><table><thead><tr><th>Nama alat</th><th>Kategori</th><th>Daya</th><th>Unit</th><th>Durasi</th><th>Energi/bulan</th><th>Biaya/bulan</th><th>Aksi</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<h2 class="area" id="tarif">Simulasi tarif</h2>
+<div class="row tarif-grid"><div class="card"><h2>Simulasi “bagaimana jika”</h2><p class="hint">Ubah jam pemakaian untuk melihat dampaknya. Data alat Anda tidak berubah.</p><div class="wi-rows" id="wi-rows"></div><div class="wi-total"><span>Total sekarang: <strong id="wi-base"></strong></span><span>Total simulasi: <strong id="wi-new"></strong></span><span id="wi-delta"></span><button type="button" id="wi-reset">Reset simulasi</button></div></div>
+<div class="card"><h2>Perbandingan golongan tarif</h2><div class="scroll"><table><thead><tr><th>Golongan</th><th>Biaya/bulan</th><th>Beban</th></tr></thead><tbody id="sim"></tbody></table></div></div></div>
+<p class="note">Asumsi: 30 hari per bulan, faktor daya 0,85, semua alat menyala bersamaan. Tarif triwulan IV 2026, belum termasuk pajak dan biaya lain. Data tren 6 bulan masih berupa data contoh.</p>
+</main>
+<script>
+'use strict';
+
+/* ---------- Constants & state ---------- */
+const GOL = [[900, 1352], [1300, 1444.70], [2200, 1444.70], [3500, 1699.53]];
+const KEY = 'listrik-v1';
+const KAT = { Pendingin: '#3fb6cb', Penerangan: '#e3c04b', Elektronik: '#9b8cf0', Dapur: '#d98a50', Lainnya: '#8393aa' };
+
+let data = [
+  { nama: 'AC 1/2 PK', kat: 'Pendingin', watt: 400, qty: 1, jam: 8 },
+  { nama: 'Lampu LED', kat: 'Penerangan', watt: 10, qty: 6, jam: 6 },
+  { nama: 'Kulkas', kat: 'Pendingin', watt: 100, qty: 1, jam: 24 },
+  { nama: 'Rice Cooker', kat: 'Dapur', watt: 400, qty: 1, jam: 2 }
+];
+let g = 1;
+let edit = -1;
+let trendMode = 'rp';       // 'kwh' | 'rp'
+let simJam = [];            // what-if durations, parallel to data
+let dataSig = '';           // signature to detect device-list changes
+
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && Array.isArray(s.data) && GOL[s.g]) { data = s.data; g = s.g; }
+} catch (e) {}
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const nf = n => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const kwh = p => p.watt * p.qty * p.jam * 30 / 1000;
+const kwhOf = (p, jam) => p.watt * p.qty * jam * 30 / 1000;
+const el = (tag, text, parent) => { const x = document.createElement(tag); x.textContent = text; parent.append(x); return x; };
+const btn = (text, parent, fn, cls) => { const b = el('button', text, parent); b.className = cls || ''; b.type = 'button'; b.onclick = fn; return b; };
+
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ data, g })); } catch (e) {} };
+
+/* ---------- Form ---------- */
+function form(i) {
+  edit = i; const f = $('f'); f.reset(); f.hidden = false;
+  if (i >= 0) for (const k in data[i]) f.elements[k].value = data[i][k];
+  f.elements.nama.focus();
+}
+const close = () => { $('f').hidden = true; edit = -1; };
+
+/* ---------- Trend (dummy history, last = real current usage) ---------- */
+const TREND_FACTORS = [1.14, 0.92, 1.08, 0.87, 1.05, null];
+function trendSeries(energy) {
+  return TREND_FACTORS.map((f, i) => {
+    const d = new Date(); d.setMonth(d.getMonth() - (TREND_FACTORS.length - 1 - i));
+    const label = d.toLocaleDateString('id-ID', { month: 'short' });
+    const k = f === null ? energy : energy * f;
+    return { label, kwh: k };
+  });
+}
+function drawTrend(energy, tarif) {
+  const pts = trendSeries(energy);
+  const isRp = trendMode === 'rp';
+  const vals = pts.map(p => isRp ? p.kwh * tarif : p.kwh);
+  const W = 640, H = 240, PL = 8, PR = 8, PT = 14, PB = 30;
+  const max = Math.max(...vals) * 1.12 || 1;
+  const X = i => PL + i * (W - PL - PR) / (vals.length - 1);
+  const Y = v => H - PB - (v / max) * (H - PT - PB);
+  const line = vals.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const area = `${line} L${X(vals.length - 1).toFixed(1)},${H - PB} L${X(0).toFixed(1)},${H - PB} Z`;
+  const grid = [0.25, 0.5, 0.75, 1].map(f => {
+    const y = (H - PB - f * (H - PT - PB)).toFixed(1);
+    return `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="#2e3c54" stroke-dasharray="3 4"/>`;
+  }).join('');
+  const dots = vals.map((v, i) =>
+    `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5" fill="${isRp ? '#f5ab3d' : '#3fb6cb'}"><title>${pts[i].label}: ${isRp ? rp(v) : nf(v) + ' kWh'}</title></circle>`
+  ).join('');
+  const labels = pts.map((p, i) =>
+    `<text x="${X(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#96a5bb">${p.label}</text>`
+  ).join('');
+  const last = vals[vals.length - 1], prev = vals[vals.length - 2];
+  const diff = prev ? (last - prev) / prev * 100 : 0;
+  $('trend-wrap').innerHTML =
+    `<svg id="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik tren 6 bulan">
+      <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${isRp ? '#f5ab3d' : '#3fb6cb'}" stop-opacity="0.28"/>
+        <stop offset="1" stop-color="${isRp ? '#f5ab3d' : '#3fb6cb'}" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${grid}<path d="${area}" fill="url(#tg)"/>
+      <path d="${line}" fill="none" stroke="${isRp ? '#f5ab3d' : '#3fb6cb'}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}${labels}
+    </svg>
+    <p class="hint">${pts[pts.length - 1].label}: <b style="color:var(--ink)">${isRp ? rp(last) : nf(last) + ' kWh'}</b>
+      &middot; <span style="color:${diff <= 0 ? 'var(--ok)' : 'var(--bad)'}">${diff <= 0 ? '&#9660;' : '&#9650;'} ${nf(Math.abs(diff))}%</span> vs bulan sebelumnya</p>`;
+}
+
+/* ---------- Smart saving suggestions ---------- */
+const tipIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>';
+function buildTips(tarif) {
+  const tips = [];
+  const sorted = [...data].sort((a, b) => kwh(b) - kwh(a));
+  if (sorted.length) {
+    const top = sorted[0];
+    tips.push(`Perangkat paling boros adalah <b>${esc(top.nama)}</b>. Kurangi pemakaiannya <b>1 jam/hari</b> &rarr; hemat <span class="tip-save">${rp(kwhOf(top, 1) * tarif)}</span> per bulan.`);
+    if (sorted[1]) {
+      const p = sorted[1];
+      tips.push(`Kurangi <b>${esc(p.nama)}</b> <b>30 menit/hari</b> &rarr; hemat <span class="tip-save">${rp(kwhOf(p, 0.5) * tarif)}</span> per bulan.`);
+    }
+  }
+  const byKat = {};
+  for (const k in KAT) byKat[k] = data.filter(p => p.kat === k).reduce((a, p) => a + kwh(p), 0);
+  const [topKat, topKwh] = Object.entries(byKat).sort((a, b) => b[1] - a[1])[0] || [];
+  if (topKat && topKwh > 0) {
+    const tot = Object.values(byKat).reduce((a, b) => a + b, 0);
+    tips.push(`Kategori <b>${topKat}</b> menyumbang ${nf(topKwh / tot * 100)}% konsumsi. Angkat sedikit beban di kategori ini untuk efek terbesar.`);
+  }
+  const always = data.filter(p => p.jam >= 20 && p.watt * p.qty > 0);
+  if (always.length) {
+    tips.push(`<b>${esc(always[0].nama)}</b> menyala hampir 24 jam. Pastikan mode hemat/eco aktif atau atur timer agar tidak bekerja terus-menerus.`);
+  } else {
+    tips.push('Cabut charger dan perangkat standby saat tidak dipakai &mdash; beban kecil yang menyala terus tetap terbaca di meteran.');
+  }
+  if (sorted.length >= 3) {
+    const save3 = sorted.slice(0, 3).reduce((a, p) => a + kwhOf(p, 0.5) * tarif, 0);
+    tips.push(`Target realistis: kurangi 30 menit/hari pada 3 alat terboros &rarr; total hemat <span class="tip-save">${rp(save3)}</span> per bulan.`);
+  }
+  const ul = $('tips-list');
+  ul.textContent = '';
+  tips.forEach(t => {
+    const li = el('li', '', ul);
+    const ic = el('span', '', li); ic.className = 'tip-icon'; ic.innerHTML = tipIcon;
+    const tx = el('span', '', li); tx.innerHTML = t;
+  });
+}
+
+/* ---------- What-if simulation ---------- */
+function rebuildSim() {
+  simJam = data.map(p => p.jam);
+  const wrap = $('wi-rows');
+  wrap.textContent = '';
+  if (!data.length) {
+    el('p', 'Belum ada alat untuk disimulasikan.', wrap).className = 'hint';
+    return;
+  }
+  data.forEach((p, i) => {
+    const row = document.createElement('div'); row.className = 'wi-row';
+    const name = el('span', '', row); name.className = 'wi-name';
+    name.textContent = p.nama;
+    el('small', `${nf(p.watt * p.qty)} W · ${p.kat}`, name);
+    const input = document.createElement('input');
+    input.type = 'number'; input.min = 0; input.max = 24; input.step = 'any';
+    input.value = p.jam; input.setAttribute('aria-label', `Jam per hari ${p.nama}`);
+    input.oninput = () => {
+      const v = Math.min(24, Math.max(0, +input.value || 0));
+      simJam[i] = v; updateSimTotals();
+    };
+    const cost = el('span', '', row); cost.className = 'wi-cost'; cost.dataset.i = i;
+    row.append(input, cost);
+    wrap.append(row);
+  });
+  updateSimTotals();
+}
+function updateSimTotals() {
+  const tarif = GOL[g][1];
+  const base = data.reduce((a, p, i) => a + kwhOf(p, p.jam) * tarif, 0);
+  const sim = data.reduce((a, p, i) => a + kwhOf(p, simJam[i] ?? p.jam) * tarif, 0);
+  document.querySelectorAll('.wi-cost').forEach(c => {
+    const i = +c.dataset.i, d = (simJam[i] - data[i].jam) * data[i].watt * data[i].qty * 30 / 1000 * tarif;
+    c.textContent = rp(kwhOf(data[i], simJam[i]) * tarif) + (d ? ` (${d < 0 ? '-' : '+'}${rp(Math.abs(d)).slice(2)})` : '');
+  });
+  $('wi-base').textContent = rp(base);
+  $('wi-new').textContent = rp(sim);
+  const delta = sim - base, dEl = $('wi-delta');
+  dEl.className = 'wi-delta ' + (Math.abs(delta) < 1 ? 'flat' : delta < 0 ? 'down' : 'up');
+  dEl.textContent = Math.abs(delta) < 1 ? 'tidak ada perubahan'
+    : `${delta < 0 ? 'hemat' : 'tambahan'} ${rp(Math.abs(delta))}/bulan (${nf(Math.abs(delta) / base * 100)}%)`;
+}
+
+/* ---------- Main render ---------- */
+function render() {
+  const [va, tarif] = GOL[g];
+  const kap = va * .85;
+  const w = data.reduce((a, p) => a + p.watt * p.qty, 0);
+  const e = data.reduce((a, p) => a + kwh(p), 0);
+  const persen = w / kap * 100;
+  const [st, c] = persen > 100 ? ['Berlebih, MCB dapat trip', 'bad'] : persen > 80 ? ['Waspada, mendekati batas', 'warn'] : ['Aman', 'ok'];
+
+  $('load').style.setProperty('--c', `var(--${c})`);
+  $('persen').textContent = nf(persen) + '%';
+  $('status').textContent = st;
+  $('bar').style.width = Math.min(persen, 100) + '%';
+  $('load').style.setProperty('--p', Math.min(persen, 100));
+  $('daya').textContent = `${nf(w)} W terpasang dari kapasitas sekitar ${nf(kap)} W`;
+
+  $('kwh').textContent = nf(e) + ' kWh';
+  $('biaya').textContent = rp(e * tarif);
+  $('biaya-sub').textContent = `≈ ${rp(e * tarif / 30)} per hari`;
+
+  const top = data.reduce((a, p) => !a || kwh(p) > kwh(a) ? p : a, null);
+  $('boros').textContent = top ? top.nama : '-';
+  $('boros-sub').textContent = top ? `${nf(kwh(top))} kWh · ${nf(kwh(top) / e * 100)}% dari total` : '';
+  $('hemat').textContent = top ? rp(top.watt * top.qty * Math.min(top.jam, 1) * 30 / 1000 * tarif) : '-';
+
+  /* Bar chart */
+  const max = Math.max(1, ...data.map(kwh)), bars = $('bars');
+  bars.textContent = '';
+  data.forEach(p => {
+    const d = el('div', '', bars);
+    el('span', nf(kwh(p)), d);
+    el('i', '', d).style.height = kwh(p) / max * 75 + '%';
+    el('span', p.nama, d);
+  });
+
+  /* Donut */
+  let at = 0; const parts = [], leg = $('leg');
+  leg.textContent = '';
+  for (const k in KAT) {
+    const x = data.filter(p => p.kat === k).reduce((a, p) => a + p.watt * p.qty, 0);
+    if (!x) continue;
+    const pc = x / w * 100;
+    parts.push(`${KAT[k]} ${at}% ${at + pc}%`);
+    at += pc;
+    const d = el('div', '', leg); d.className = 'leg';
+    el('span', '● ' + k, d).style.color = KAT[k];
+    el('b', nf(pc) + '%', d);
+  }
+  $('donut').style.background = parts.length ? `conic-gradient(${parts})` : 'var(--line)';
+
+  /* Device table */
+  const tb = $('tb');
+  tb.textContent = '';
+  data.forEach((p, i) => {
+    if ($('filter').value && p.kat !== $('filter').value) return;
+    const tr = tb.insertRow();
+    [p.nama, '', nf(p.watt) + ' W', p.qty, nf(p.jam) + ' jam', nf(kwh(p)) + ' kWh', rp(kwh(p) * tarif)].forEach(v => tr.insertCell().textContent = v);
+    const tag = el('span', p.kat, tr.cells[1]); tag.className = 'tag'; tag.style.color = KAT[p.kat];
+    const td = tr.insertCell();
+    const wrap = document.createElement('span'); wrap.className = 'row-actions'; td.append(wrap);
+    btn('Ubah', wrap, () => form(i), 'ghost');
+    btn('Hapus', wrap, () => { data.splice(i, 1); close(); $('pesan').textContent = ''; render(); }, 'del')
+      .setAttribute('aria-label', 'Hapus ' + p.nama);
+  });
+  if (!tb.rows.length) { const td = tb.insertRow().insertCell(); td.colSpan = 8; td.textContent = 'Belum ada alat untuk ditampilkan.'; }
+
+  /* Tariff comparison */
+  const sim = $('sim');
+  sim.textContent = '';
+  GOL.forEach(([v, t], i) => {
+    const tr = sim.insertRow();
+    [v + ' VA' + (i === g ? ' (dipilih)' : ''), rp(e * t), nf(w / (v * .85) * 100) + '%'].forEach(x => tr.insertCell().textContent = x);
+  });
+
+  /* Trend + tips */
+  drawTrend(e, tarif);
+  buildTips(tarif);
+
+  /* What-if: rebuild rows only when the device list itself changed */
+  const sig = JSON.stringify(data.map(p => [p.nama, p.kat, p.watt, p.qty, p.jam]));
+  if (sig !== dataSig) { dataSig = sig; rebuildSim(); }
+  else updateSimTotals();
+
+  save();
+}
+
+/* ---------- Wiring ---------- */
+GOL.forEach(([va, t], i) => $('gol').add(new Option(`${va} VA (Rp${nf(t)}/kWh)`, i)));
+for (const k in KAT) { $('filter').add(new Option(k)); $('f').elements.kat.add(new Option(k)); }
+
+$('gol').value = g;
+$('gol').onchange = e => { g = +e.target.value; render(); };
+$('tgl').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+$('filter').onchange = render;
+$('add').onclick = () => form(-1);
+$('batal').onclick = close;
+
+$('tren-kwh').onclick = () => { trendMode = 'kwh'; $('tren-kwh').setAttribute('aria-pressed', 'true'); $('tren-rp').setAttribute('aria-pressed', 'false'); render(); };
+$('tren-rp').onclick = () => { trendMode = 'rp'; $('tren-rp').setAttribute('aria-pressed', 'true'); $('tren-kwh').setAttribute('aria-pressed', 'false'); render(); };
+
+$('wi-reset').onclick = () => { rebuildSim(); };
+
+$('exp').hidden = location.protocol !== 'file:';
+$('exp').onclick = () => {
+  const rows = [['Nama', 'Kategori', 'Watt', 'Unit', 'Jam', 'kWh', 'Biaya'], ...data.map(p => [p.nama, p.kat, p.watt, p.qty, p.jam, kwh(p).toFixed(2), Math.round(kwh(p) * GOL[g][1])])];
+  const a = document.createElement('a'); a.download = 'data_alat.csv';
+  a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""').replace(/^[=+\-@]/, "'$&") + '"').join(',')).join('\n')], { type: 'text/csv' })); a.click();
+};
+
+$('f').onsubmit = ev => {
+  ev.preventDefault();
+  if (edit < 0 && data.length >= 30) { $('pesan').textContent = 'Daftar penuh (maksimum 30 alat). Hapus salah satu dulu.'; return; }
+  const v = Object.fromEntries(new FormData(ev.target));
+  const p = { nama: v.nama.trim(), kat: v.kat, watt: +v.watt, qty: +v.qty, jam: +v.jam };
+  if (edit < 0) data.push(p); else data[edit] = p;
+  close(); $('pesan').textContent = 'Alat disimpan.'; render();
+};
+
+render();
+</script>
+</body></html>
